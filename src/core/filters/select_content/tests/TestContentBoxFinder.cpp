@@ -16,12 +16,16 @@
 */
 
 #include "ContentBoxFinder.h"
+#include "Dpi.h"
 #include "FilterData.h"
+#include "ImageTransformation.h"
+#include "OrthogonalRotation.h"
 #include "TaskStatus.h"
 #include <QImage>
 #include <QPainter>
 #include <QRectF>
 #include <QString>
+#include <QTransform>
 #include <cmath>
 #include <boost/test/unit_test.hpp>
 
@@ -44,12 +48,12 @@ public:
     void throwIfCancelled() const override {}
 };
 
-// The content box finder sees these rows of blocks as lines of words.
-void drawTextBlock(QPainter& painter, QRect const& area)
+// ContentBoxFinder sees these rows of blocks as lines of words.
+void drawTextBlock(QPainter& painter, QRect const& area, QTransform const& to_image = QTransform())
 {
     for (int y = area.top(); y + 24 <= area.bottom(); y += 48) {
         for (int x = area.left(); x + 60 <= area.right(); x += 80) {
-            painter.fillRect(QRect(x, y, 60, 24), Qt::black);
+            painter.fillRect(to_image.mapRect(QRectF(x, y, 60, 24)), Qt::black);
         }
     }
 }
@@ -116,6 +120,49 @@ BOOST_AUTO_TEST_CASE(page_box_with_different_dpi_per_axis)
         QPainter painter(&image);
         drawTextBlock(painter, scaledVertically(text, 2));
         drawTextBlock(painter, scaledVertically(outside, 2));
+    }
+
+    FilterData const data(QString(), image);
+    checkContentBox(
+        ContentBoxFinder::findContentBox(NoCancelStatus(), data, QRectF(page_rect)), text
+    );
+}
+
+BOOST_AUTO_TEST_CASE(page_box_on_rotated_image)
+{
+    QImage image(makeImage(QSize(3000, 2400), 300, 300));
+    OrthogonalRotation rotation;
+    rotation.nextClockwiseDirection();
+    ImageTransformation xform(QRectF(image.rect()), Dpi(300, 300));
+    xform.setPreRotation(rotation);
+    // The page box and the blocks are in the coordinates of the rotated image, which is 2400x3000.
+    QRect const page_rect(600, 700, 1000, 1400);
+    QRect const text(700, 900, 800, 900);
+    QRect const outside_left(50, 1000, 400, 600);
+    QRect const outside_right(1700, 1000, 400, 600);
+    {
+        QTransform const to_image(xform.transform().inverted());
+        QPainter painter(&image);
+        drawTextBlock(painter, text, to_image);
+        drawTextBlock(painter, outside_left, to_image);
+        drawTextBlock(painter, outside_right, to_image);
+    }
+
+    FilterData const data(FilterData(QString(), image), xform);
+    checkContentBox(
+        ContentBoxFinder::findContentBox(NoCancelStatus(), data, QRectF(page_rect)), text
+    );
+}
+
+BOOST_AUTO_TEST_CASE(content_at_page_box_edge_is_kept)
+{
+    QImage image(makeImage(QSize(2400, 2400), 300, 300));
+    QRect const page_rect(600, 400, 1000, 1400);
+    // The last word of each line ends 1 pixel before the right edge of the page box.
+    QRect const text(738, 600, 861, 900);
+    {
+        QPainter painter(&image);
+        drawTextBlock(painter, text);
     }
 
     FilterData const data(QString(), image);

@@ -146,7 +146,8 @@ ContentBoxFinder::findContentBox(
 
     // Use the inverse of the final mapping of this function, because it includes the DPI change and the rotation.
     QTransform const to_150dpi(data.xform().transform().inverted() * xform_150dpi.transform());
-    QRectF const page_rect150(to_150dpi.map(page_rect).boundingRect());
+    // Keep about 1 mm around the page box, because the shadow filter removes content that touches the mask.
+    QRectF const page_rect150(to_150dpi.map(page_rect).boundingRect().adjusted(-6, -6, 6, 6));
     PolygonRasterizer::fillExcept(
         bw150, BLACK, page_rect150, Qt::WindingFill
     );
