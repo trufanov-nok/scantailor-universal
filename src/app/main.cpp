@@ -26,6 +26,7 @@
 #include "Jp2MetadataLoader.h"
 #endif
 #include "GenericMetadataLoader.h"
+#include "ImageLoader.h"
 #ifdef ENABLE_MUPDF
 #include "PdfMetadataLoader.h"
 #endif
@@ -47,6 +48,7 @@ int main(int argc, char** argv)
 {
 
     Application app(argc, argv);
+    ImageLoader::allowLargeImages();
 
 #ifdef _WIN32
     // Get rid of all references to Qt's installation directory.

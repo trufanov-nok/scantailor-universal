@@ -32,6 +32,9 @@ public:
     static QImage load(ImageId const& image_id);
 
     static QImage load(QIODevice& io_dev, int page_num);
+
+    // Qt 6 refuses to read large scans by default, so call this once before the program reads the first image.
+    static void allowLargeImages();
 };
 
 #endif
