@@ -310,16 +310,21 @@ CommandLine::setup()
         // create ImageFileInfo and push to images
         std::vector<ImageMetadata> vMetadata;
         if (!m_gui) {
-            // The CLI reads DPI, size and pages from the file, as the GUI does.
+            // The CLI reads the DPI, the size and the pages from the file with the loaders of the GUI.
             ImageMetadataLoader::load(
                 m_files[i].absoluteFilePath(), [&](ImageMetadata const& m) { vMetadata.push_back(m); }
             );
+            // PdfReader renders each page at the DPI that its loader gives, so a different DPI would not match the pixels.
+            bool const pdf = m_files[i].suffix().compare("pdf", Qt::CaseInsensitive) == 0;
             bool const forced = hasDpi();
             for (ImageMetadata& m : vMetadata) {
-                Dpi const d(m.dpi());
-                // 72 / 96 are what cameras and screen tools write when they know no DPI
-                bool const placeholder = d.horizontal() == 72 || d.horizontal() == 96;
-                if (forced || d.isNull() || d.horizontal() <= 1 || d.vertical() <= 1 || placeholder) {
+                if (pdf) {
+                    continue;
+                }
+                // The DPI checks of the Fix DPI dialog also catch the 72 and 96 placeholders and pages that are too large.
+                bool const usable = m.horizontalDpiStatus() == ImageMetadata::DPI_OK
+                                    && m.verticalDpiStatus() == ImageMetadata::DPI_OK;
+                if (forced || !usable) {
                     m.setDpi(m_dpi);
                 }
             }
@@ -400,7 +405,7 @@ CommandLine::printHelp()
     std::cout << "\t\t--alignment-vertical=<top|center|bottom|original>" << std::endl;
     std::cout << "\t\t--alignment-horizontal=<left|center|right|original>" << std::endl;
     std::cout << "\t--alignment-tolerance=<float>\t\t-- sets tolerance for auto alignment" << std::endl;
-    std::cout << "\t--dpi=<number>\t\t\t\t-- sets x and y dpi of the input images (overrides the DPI in the files).\n\t\t\t\t\t\t   default: the DPI in each file; 600 when a file has none (or 72/96)" << std::endl;
+    std::cout << "\t--dpi=<number>\t\t\t\t-- sets x and y dpi of the input images (overrides the DPI in the files).\n\t\t\t\t\t\t   default: the DPI in each file; 600 when it is missing or not plausible.\n\t\t\t\t\t\t   PDF pages always keep the DPI that they are rendered at." << std::endl;
     std::cout << "\t\t--dpi-x=<number>" << std::endl;
     std::cout << "\t\t--dpi-y=<number>" << std::endl;
     std::cout << "\t--output-dpi=<number>\t\t\t-- sets x and y output dpi. default: 600" << std::endl;

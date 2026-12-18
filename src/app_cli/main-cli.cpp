@@ -53,7 +53,7 @@ int main(int argc, char** argv)
     app.setOrganizationDomain(ORGANIZATION_DOMAIN);
     QSettings::setDefaultFormat(QSettings::IniFormat);
 
-    // image metadata (DPI, size, pages) for images given on the command line, as in the GUI
+    // The CLI registers the metadata loaders of the GUI, so that it reads the DPI, the size and the pages of each file.
     PngMetadataLoader::registerMyself();
     TiffMetadataLoader::registerMyself();
     JpegMetadataLoader::registerMyself();
@@ -63,7 +63,7 @@ int main(int argc, char** argv)
 #ifdef ENABLE_MUPDF
     PdfMetadataLoader::registerMyself();
 #endif
-    // the last one: it loads the whole image
+    // Register this loader last, because it decodes the whole image.
     GenericMetadataLoader::registerMyself();
 
     // parse command line arguments
