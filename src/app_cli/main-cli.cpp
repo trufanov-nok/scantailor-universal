@@ -24,6 +24,16 @@
 #include <iostream>
 
 #include "CommandLine.h"
+#include "PngMetadataLoader.h"
+#include "TiffMetadataLoader.h"
+#include "JpegMetadataLoader.h"
+#ifdef ENABLE_OPENJPEG
+#include "Jp2MetadataLoader.h"
+#endif
+#ifdef ENABLE_MUPDF
+#include "PdfMetadataLoader.h"
+#endif
+#include "GenericMetadataLoader.h"
 #include "ConsoleBatch.h"
 #include "config.h"
 
@@ -42,6 +52,19 @@ int main(int argc, char** argv)
     app.setOrganizationName(ORGANIZATION_NAME);
     app.setOrganizationDomain(ORGANIZATION_DOMAIN);
     QSettings::setDefaultFormat(QSettings::IniFormat);
+
+    // The CLI registers the metadata loaders of the GUI, so that it reads the DPI, the size and the pages of each file.
+    PngMetadataLoader::registerMyself();
+    TiffMetadataLoader::registerMyself();
+    JpegMetadataLoader::registerMyself();
+#ifdef ENABLE_OPENJPEG
+    Jp2MetadataLoader::registerMyself();
+#endif
+#ifdef ENABLE_MUPDF
+    PdfMetadataLoader::registerMyself();
+#endif
+    // Register this loader last, because it decodes the whole image.
+    GenericMetadataLoader::registerMyself();
 
     // parse command line arguments
     CommandLine cli(app.arguments(), false);
