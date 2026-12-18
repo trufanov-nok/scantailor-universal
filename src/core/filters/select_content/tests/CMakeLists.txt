@@ -10,6 +10,7 @@ SOURCE_GROUP("Sources" FILES ${sources})
 SET(
         libs
         fix_orientation page_split deskew select_content page_layout output stcore
+        page_layout output
         dewarping zones interaction imageproc math foundation exporting
         ${Boost_UNIT_TEST_FRAMEWORK_LIBRARY} ${EXTRA_LIBS}
 )
