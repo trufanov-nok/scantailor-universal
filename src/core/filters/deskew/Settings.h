@@ -60,6 +60,8 @@ public:
     // The return value is false for a page without a result, because such a page needs a new detection.
     bool getBlackOnWhite(PageId const& page_id, bool* black_on_white) const;
 
+    void clearBlackOnWhite(PageId const& page_id);
+
     double maxDeviation() const
     {
         return m_maxDeviation;

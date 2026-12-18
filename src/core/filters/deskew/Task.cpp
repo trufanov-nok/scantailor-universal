@@ -124,9 +124,14 @@ Task::process(TaskStatus const& status, FilterData const& data)
     std::unique_ptr<Params> params(m_ptrSettings->getPageParams(m_pageId));
 
     bool black_on_white = true;
+    bool stored_black_on_white = true;
+    bool const has_stored = m_ptrSettings->getBlackOnWhite(m_pageId, &stored_black_on_white);
+    // An automatic angle that came from an image with the other polarity is not correct, so the task finds it again.
+    bool polarity_changed = false;
     if (GlobalStaticSettings::m_blackOnWhiteDetection) {
         bool const deps_changed = !params.get() || !deps.matches(params->dependencies());
-        if (deps_changed || !m_ptrSettings->getBlackOnWhite(m_pageId, &black_on_white)) {
+        black_on_white = stored_black_on_white;
+        if (deps_changed || !has_stored) {
             try {
                 black_on_white = BlackOnWhiteEstimator::isBlackOnWhite(
                                      data.grayImage(), data.xform(), status, m_ptrDbg.get()
@@ -136,7 +141,15 @@ Task::process(TaskStatus const& status, FilterData const& data)
                 black_on_white = true;
             }
             m_ptrSettings->setBlackOnWhite(m_pageId, black_on_white);
+            polarity_changed = !has_stored && !black_on_white;
         }
+    } else if (has_stored && !stored_black_on_white) {
+        // Without a stored result, the next detection runs again when the user turns the detection on.
+        m_ptrSettings->clearBlackOnWhite(m_pageId);
+        polarity_changed = true;
+    }
+    if (polarity_changed && params.get() && params->mode() == AutoManualMode::MODE_AUTO) {
+        params.reset();
     }
 
     FilterData next_data(data, data.xform());

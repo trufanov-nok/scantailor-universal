@@ -151,4 +151,11 @@ Settings::getBlackOnWhite(PageId const& page_id, bool* black_on_white) const
     return true;
 }
 
+void
+Settings::clearBlackOnWhite(PageId const& page_id)
+{
+    QMutexLocker const locker(&m_mutex);
+    m_perPageBlackOnWhite.erase(page_id);
+}
+
 } // namespace deskew
