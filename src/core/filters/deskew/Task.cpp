@@ -17,6 +17,7 @@
 */
 
 #include "Task.h"
+#include <stdexcept>
 #include "Filter.h"
 #include "OptionsWidget.h"
 #include "Settings.h"
@@ -31,6 +32,8 @@
 #include "Dpi.h"
 #include "Dpm.h"
 #include "ImageTransformation.h"
+#include "BlackOnWhiteEstimator.h"
+#include "settings/globalstaticsettings.h"
 #include "imageproc/BinaryImage.h"
 #include "imageproc/BWColor.h"
 #include "imageproc/OrthogonalRotation.h"
@@ -119,6 +122,39 @@ Task::process(TaskStatus const& status, FilterData const& data)
     CommandLine const& cli = CommandLine::get();
 
     std::unique_ptr<Params> params(m_ptrSettings->getPageParams(m_pageId));
+
+    bool black_on_white = true;
+    bool stored_black_on_white = true;
+    bool const has_stored = m_ptrSettings->getBlackOnWhite(m_pageId, &stored_black_on_white);
+    // An automatic angle that came from an image with the other polarity is not correct, so the task finds it again.
+    bool polarity_changed = false;
+    if (GlobalStaticSettings::m_blackOnWhiteDetection) {
+        bool const deps_changed = !params.get() || !deps.matches(params->dependencies());
+        black_on_white = stored_black_on_white;
+        if (deps_changed || !has_stored) {
+            try {
+                black_on_white = BlackOnWhiteEstimator::isBlackOnWhite(
+                                     data.grayImage(), data.xform(), status, m_ptrDbg.get()
+                                 );
+            } catch (std::invalid_argument const&) {
+                // An empty page area has nothing to measure, and the worker threads must not get this exception.
+                black_on_white = true;
+            }
+            m_ptrSettings->setBlackOnWhite(m_pageId, black_on_white);
+            polarity_changed = !has_stored && !black_on_white;
+        }
+    } else if (has_stored && !stored_black_on_white) {
+        // Without a stored result, the next detection runs again when the user turns the detection on.
+        m_ptrSettings->clearBlackOnWhite(m_pageId);
+        polarity_changed = true;
+    }
+    if (polarity_changed && params.get() && params->mode() == AutoManualMode::MODE_AUTO) {
+        params.reset();
+    }
+
+    FilterData next_data(data, data.xform());
+    next_data.setBlackOnWhite(black_on_white);
+
     if (params.get()) {
         bool not_match = !deps.matches(params->dependencies());
         if (not_match) {
@@ -170,8 +206,8 @@ Task::process(TaskStatus const& status, FilterData const& data)
             BinaryImage rotated_image(
                 orthogonalRotation(
                     BinaryImage(
-                        data.grayImage(), bounded_image_area,
-                        data.bwThreshold()
+                        next_data.grayImageBlackOnWhite(), bounded_image_area,
+                        next_data.bwThresholdBlackOnWhite()
                     ),
                     data.xform().preRotation().toDegrees()
                 )
@@ -219,7 +255,7 @@ Task::process(TaskStatus const& status, FilterData const& data)
     new_xform.setPostRotation(ui_data.effectiveDeskewAngle());
 
     if (m_ptrNextTask) {
-        return m_ptrNextTask->process(status, FilterData(data, new_xform));
+        return m_ptrNextTask->process(status, FilterData(next_data, new_xform));
     } else {
         return FilterResultPtr(
                    new UiUpdater(

@@ -94,7 +94,7 @@ Task::process(TaskStatus const& status, FilterData const& data)
 {
     status.throwIfCancelled();
 
-    Dependencies const deps(data.xform().resultingPreCropArea());
+    Dependencies const deps(data.xform().resultingPreCropArea(), data.isBlackOnWhite());
 
     OptionsWidget::UiData ui_data;
     ui_data.setSizeCalc(PhysSizeCalc(data.xform()));
@@ -131,8 +131,17 @@ Task::process(TaskStatus const& status, FilterData const& data)
         */
         new_params = *params;
         new_params.setDependencies(deps);
-        if (regeneration_enforced || !params->dependencies().matches(deps)) {
+        bool const black_on_white_changed = !params->dependencies().matches(deps);
+        // An automatic page box can depend on the black on white value, but a manual page box stays.
+        if (regeneration_enforced || !params->dependencies().matchesPageOutline(deps)
+                || (black_on_white_changed && new_params.isPageDetectionEnabled())) {
             goto create_new_content;
+        }
+        // A new black on white value does not move the page, so the task finds only an automatic content box again.
+        if (black_on_white_changed && new_params.isContentDetectionEnabled() && new_params.mode() == MODE_AUTO) {
+            new_params.setContentRect(
+                ContentBoxFinder::findContentBox(status, data, new_params.pageRect(), m_ptrDbg.get())
+            );
         }
     } else {
     create_new_content:
