@@ -25,6 +25,8 @@
 
 #include "CommandLine.h"
 #include "ConsoleBatch.h"
+#include "settings/globalstaticsettings.h"
+#include <QSettings>
 #include "config.h"
 
 int main(int argc, char** argv)
@@ -46,6 +48,15 @@ int main(int argc, char** argv)
     // parse command line arguments
     CommandLine cli(app.arguments(), false);
     CommandLine::set(cli);
+
+    // The CLI reads the black on white keys of the GUI, so that both programs process a project in the same way.
+    {
+        QSettings settings;
+        GlobalStaticSettings::m_blackOnWhiteDetection = settings.value(
+            _key_black_on_white_detection, _key_black_on_white_detection_def).toBool();
+        GlobalStaticSettings::m_blackOnWhiteDetectionAtOutput = settings.value(
+            _key_black_on_white_detection_at_output, _key_black_on_white_detection_at_output_def).toBool();
+    }
 
     if (cli.isError()) {
         cli.printHelp();

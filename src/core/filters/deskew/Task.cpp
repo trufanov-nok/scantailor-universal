@@ -17,6 +17,7 @@
 */
 
 #include "Task.h"
+#include <stdexcept>
 #include "Filter.h"
 #include "OptionsWidget.h"
 #include "Settings.h"
@@ -126,9 +127,14 @@ Task::process(TaskStatus const& status, FilterData const& data)
     if (GlobalStaticSettings::m_blackOnWhiteDetection) {
         bool const deps_changed = !params.get() || !deps.matches(params->dependencies());
         if (deps_changed || !m_ptrSettings->getBlackOnWhite(m_pageId, &black_on_white)) {
-            black_on_white = BlackOnWhiteEstimator::isBlackOnWhite(
-                                 data.grayImage(), data.xform(), status, m_ptrDbg.get()
-                             );
+            try {
+                black_on_white = BlackOnWhiteEstimator::isBlackOnWhite(
+                                     data.grayImage(), data.xform(), status, m_ptrDbg.get()
+                                 );
+            } catch (std::invalid_argument const&) {
+                // An empty page area has nothing to measure, and the worker threads must not get this exception.
+                black_on_white = true;
+            }
             m_ptrSettings->setBlackOnWhite(m_pageId, black_on_white);
         }
     }

@@ -58,6 +58,8 @@ public:
 
     bool matches(Dependencies const& other) const;
 
+    bool matchesPageOutline(Dependencies const& other) const;
+
     QDomElement toXml(QDomDocument& doc, QString const& name) const;
 private:
     QPolygonF m_rotatedPageOutline;

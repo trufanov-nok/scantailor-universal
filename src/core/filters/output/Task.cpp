@@ -197,13 +197,12 @@ Task::process(
     Params params(m_ptrSettings->getParams(m_pageId));
     CommandLine const& cli = CommandLine::get();
 
-    if (!params.isBlackOnWhiteSetManually()) {
-        // Without the detection, a value that the user did not set must go back to the default.
-        bool const auto_black_on_white = !GlobalStaticSettings::m_blackOnWhiteDetectionAtOutput || data.isBlackOnWhite();
-        if (params.isBlackOnWhite() != auto_black_on_white) {
-            params.setBlackOnWhite(auto_black_on_white);
-            m_ptrSettings->setBlackOnWhite(m_pageId, auto_black_on_white, false);
-        }
+    // Without the detection, a value that the user did not set goes back to the default.
+    bool const auto_black_on_white = !GlobalStaticSettings::m_blackOnWhiteDetectionAtOutput || data.isBlackOnWhite();
+    if (!params.isBlackOnWhiteSetManually() && params.isBlackOnWhite() != auto_black_on_white) {
+        m_ptrSettings->setBlackOnWhite(m_pageId, auto_black_on_white, false);
+        // Read the params again, because the user can set the value manually while this task runs.
+        params = m_ptrSettings->getParams(m_pageId);
     }
 
     if (cli.hasTiffForceKeepColorSpace()) {

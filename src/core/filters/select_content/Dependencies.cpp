@@ -56,10 +56,13 @@ Dependencies::~Dependencies()
 bool
 Dependencies::matches(Dependencies const& other) const
 {
-    return m_blackOnWhite == other.m_blackOnWhite
-           && PolygonUtils::fuzzyCompare(
-               m_rotatedPageOutline, other.m_rotatedPageOutline
-           );
+    return m_blackOnWhite == other.m_blackOnWhite && matchesPageOutline(other);
+}
+
+bool
+Dependencies::matchesPageOutline(Dependencies const& other) const
+{
+    return PolygonUtils::fuzzyCompare(m_rotatedPageOutline, other.m_rotatedPageOutline);
 }
 
 QDomElement

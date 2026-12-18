@@ -233,7 +233,8 @@ Settings::setBlackOnWhite(PageId const& page_id, bool const black_on_white, bool
         params.setBlackOnWhite(black_on_white);
         params.setBlackOnWhiteSetManually(set_manually);
         m_perPageParams.insert(it, PerPageParams::value_type(page_id, params));
-    } else {
+    } else if (set_manually || !it->second.isBlackOnWhiteSetManually()) {
+        // This test runs under the mutex, so the detection does not replace a manual choice of the user.
         it->second.setBlackOnWhite(black_on_white);
         it->second.setBlackOnWhiteSetManually(set_manually);
     }

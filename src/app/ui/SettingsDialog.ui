@@ -4268,7 +4268,7 @@ As Foreground layer is using binarization to separate content from background it
            <item>
             <widget class="QLabel" name="lblBlackOnWhiteDescr">
              <property name="text">
-              <string>If enabled, the program finds the pages with light content on a dark background. The Deskew, Select Content and Output stages then process these pages as inverted pages, so that their automatic algorithms work correctly. The program does this detection one time for each page and keeps the result in the project. You can change the result for a page at the Output stage with the "Black on white mode" option.</string>
+              <string>If enabled, the program finds the pages with light content on a dark background. The Deskew, Select Content and Output stages then process these pages as inverted pages, so that their automatic algorithms work correctly. The program does this detection again only when the Deskew input of a page changes, and keeps the result in the project. The "Black on white mode" option at the Output stage changes only the output of a page.</string>
              </property>
              <property name="alignment">
               <set>Qt::AlignLeading|Qt::AlignLeft|Qt::AlignTop</set>
